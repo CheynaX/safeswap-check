@@ -1,0 +1,1 @@
+{"description":"One-screen pre-swap Solana token safety check in plain language (ID/EN) — CoinGecko data + on-chain authority checks","license":"MIT","name":"safeswap-check","scripts":{"check":"node bin/check.mjs","test":"node --test"},"type":"module","version":"1.0.0"}

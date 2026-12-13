@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeSwap Check — cek token sebelum swap</title>
+<meta name="description" content="Tempel alamat token Solana, dapat lampu hijau/kuning/merah dalam bahasa sederhana. Data CoinGecko + cek on-chain.">
+<style>
+  :root{--bg:#0b1220;--card:#131c30;--ink:#eef2ff;--mut:#9fb0d0;--line:#24314f;
+        --green:#22c55e;--yellow:#eab308;--red:#ef4444;--acc:#38bdf8}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:radial-gradient(900px 500px at 50% -10%,#1c2b4d,var(--bg));color:var(--ink);min-height:100vh}
+  main{max-width:640px;margin:0 auto;padding:28px 18px 60px}
+  header{display:flex;justify-content:space-between;align-items:center}
+  .logo{font-weight:800;font-size:22px}.logo span{color:var(--acc)}
+  .lang button{background:var(--card);color:var(--mut);border:1px solid var(--line);
+    padding:6px 12px;border-radius:999px;cursor:pointer;font-weight:700}
+  .lang button.on{color:#fff;border-color:var(--acc)}
+  h1{font-size:34px;line-height:1.15;margin:26px 0 8px}
+  .sub{color:var(--mut);margin:0 0 22px;font-size:16px}
+  .box{display:flex;gap:8px}
+  input{flex:1;background:var(--card);border:1px solid var(--line);color:var(--ink);
+    border-radius:14px;padding:15px;font-size:15px;min-width:0}
+  input:focus{outline:2px solid var(--acc)}
+  .go{background:var(--acc);color:#04263a;border:0;border-radius:14px;padding:0 22px;
+    font-weight:800;font-size:16px;cursor:pointer}
+  .chips{margin:14px 0 4px;color:var(--mut);font-size:13px}
+  .chip{display:inline-block;margin:6px 6px 0 0;background:var(--card);border:1px solid var(--line);
+    color:var(--ink);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:14px}
+  .chip:hover{border-color:var(--acc)}
+  .err{color:#fca5a5;margin-top:14px;display:none}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;
+    padding:22px;margin-top:24px;display:none}
+  .tok{display:flex;gap:12px;align-items:center}
+  .tok img{width:44px;height:44px;border-radius:50%;background:#fff2}
+  .tok b{font-size:20px}.tok small{color:var(--mut);display:block;word-break:break-all}
+  .light{display:flex;gap:16px;align-items:center;margin:20px 0 6px}
+  .bulb{width:64px;height:64px;border-radius:50%;flex:none;display:grid;place-items:center;
+    font-size:30px;background:#ffffff14}
+  .green .bulb{background:#22c55e33;box-shadow:0 0 34px #22c55e66}
+  .yellow .bulb{background:#eab30833;box-shadow:0 0 34px #eab30866}
+  .red .bulb{background:#ef444433;box-shadow:0 0 34px #ef444466}
+  .verdict{font-size:26px;font-weight:800}
+  .green .verdict{color:var(--green)}.yellow .verdict{color:var(--yellow)}.red .verdict{color:var(--red)}
+  .vsub{color:var(--mut)}
+  .score{margin-left:auto;text-align:right}.score b{font-size:30px}.score small{color:var(--mut);display:block}
+  ul{list-style:none;padding:0;margin:16px 0 0}
+  li{display:flex;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+  li .ic{font-size:18px;flex:none} li b{display:block} li span{color:var(--mut);font-size:14px}
+  li .num{margin-left:auto;color:var(--mut);font-size:13px;text-align:right;flex:none}
+  .actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .actions button{background:#ffffff10;color:var(--ink);border:1px solid var(--line);
+    border-radius:12px;padding:11px 16px;cursor:pointer;font-weight:700}
+  .foot{color:var(--mut);font-size:13px;margin-top:26px;line-height:1.6}
+  .spin{display:none;margin-top:20px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">🛡️ SafeSwap <span>Check</span></div>
+    <div class="lang">
+      <button id="l-id" class="on">ID</button>
+      <button id="l-en">EN</button>
+    </div>
+  </header>
+
+  <h1 id="h1">Mau swap token?<br>Cek dulu, 5 detik.</h1>
+  <p class="sub" id="sub">Tempel alamat token Solana. Kami periksa tanda bahayanya dan jelaskan dengan bahasa sederhana — hijau, kuning, atau merah.</p>
+
+  <div class="box">
+    <input id="mint" placeholder="Alamat token (mint) Solana…" autocomplete="off" spellcheck="false">
+    <button class="go" id="go">Cek</button>
+  </div>
+  <div class="chips"><span id="trendLabel">Lagi ramai:</span><div id="chips"></div></div>
+  <div class="spin" id="spin">⏳ Memeriksa data CoinGecko + blockchain Solana…</div>
+  <div class="err" id="err"></div>
+
+  <section class="card" id="card"></section>
+
+  <p class="foot" id="foot">Data harga & likuiditas dari CoinGecko (GeckoTerminal), otoritas token dicek langsung on-chain via Solana RPC. Ini alat bantu cek, bukan nasihat keuangan — keputusan tetap di tanganmu.</p>
+</main>
+
+<script type="module">
+import { checkToken, fetchTrending, STRINGS, shareText } from './src/check.mjs';
+
+let lang = 'id', last = null;
+const $ = (id) => document.getElementById(id);
+const T = {
+  id: { h1:'Mau swap token?<br>Cek dulu, 5 detik.', sub:'Tempel alamat token Solana. Kami periksa tanda bahayanya dan jelaskan dengan bahasa sederhana — hijau, kuning, atau merah.',
+        ph:'Alamat token (mint) Solana…', go:'Cek', trend:'Lagi ramai:', spin:'⏳ Memeriksa data CoinGecko + blockchain Solana…',
+        bad:'Alamat token tidak valid. Salin alamat mint-nya (32–44 karakter).',
+        notfound:'Token tidak ditemukan di data CoinGecko. Itu sendiri tanda untuk ekstra hati-hati.',
+        copy:'📋 Salin hasil', card:'🖼️ Kartu hasil', copied:'Tersalin ✓', score:'skor aman',
+        foot:'Data harga & likuiditas dari CoinGecko (GeckoTerminal), otoritas token dicek langsung on-chain via Solana RPC. Ini alat bantu cek, bukan nasihat keuangan — keputusan tetap di tanganmu.' },
+  en: { h1:'About to swap a token?<br>Check first, 5 seconds.', sub:'Paste a Solana token address. We check the danger signs and explain them in plain words — green, yellow, or red.',
+        ph:'Solana token (mint) address…', go:'Check', trend:'Trending now:', spin:'⏳ Checking CoinGecko data + Solana blockchain…',
+        bad:'That token address is not valid. Paste the mint address (32–44 characters).',
+        notfound:'Token not found in CoinGecko data. That itself is a reason for extra caution.',
+        copy:'📋 Copy result', card:'🖼️ Result card', copied:'Copied ✓', score:'safety score',
+        foot:'Price & liquidity data from CoinGecko (GeckoTerminal), token authorities checked directly on-chain via Solana RPC. A checking aid, not financial advice — the decision stays yours.' },
+};
+const fmtUsd = (v) => v == null ? '—' : '$' + Intl.NumberFormat('en', {notation:'compact', maximumFractionDigits:2}).format(v);
+
+function setLang(l) {
+  lang = l;
+  $('l-id').classList.toggle('on', l === 'id');
+  $('l-en').classList.toggle('on', l === 'en');
+  const t = T[l];
+  $('h1').innerHTML = t.h1; $('sub').textContent = t.sub; $('mint').placeholder = t.ph;
+  $('go').textContent = t.go; $('trendLabel').textContent = t.trend;
+  $('spin').textContent = t.spin; $('foot').textContent = t.foot;
+  document.documentElement.lang = l;
+  if (last) render(last);
+}
+$('l-id').onclick = () => setLang('id');
+$('l-en').onclick = () => setLang('en');
+
+function detailText(c) {
+  const d = c.detail || {};
+  if (d.usd != null) return fmtUsd(d.usd);
+  if (d.days != null) return d.days + (lang === 'id' ? ' hari' : ' days');
+  if (d.pct != null) return (d.pct > 0 ? '+' : '') + d.pct + '%';
+  if (d.ratio != null) return d.ratio + '×';
+  return '';
+}
+
+function render({ token, verdict }) {
+  const s = STRINGS[lang], t = T[lang];
+  const icon = { green:'🟢', yellow:'🟡', red:'🔴' }[verdict.light];
+  const rows = verdict.checks.map((c) => {
+    const [title, okText, badText] = s.checks[c.id];
+    const ic = { ok:'✅', warn:'⚠️', bad:'🚨', unknown:'❔' }[c.status];
+    const text = c.status === 'ok' ? okText
+      : c.status === 'unknown' ? s.unknown : badText;
+    return `<li><div class="ic">${ic}</div><div><b>${title}</b><span>${text}</span></div>
+            <div class="num">${detailText(c)}</div></li>`;
+  }).join('');
+  $('card').className = 'card ' + verdict.light;
+  $('card').style.display = 'block';
+  $('card').innerHTML = `
+    <div class="tok">${token.image ? `<img src="${token.image}" alt="">` : ''}
+      <div><b>${token.symbol}</b> · ${token.name}
+      <small>${token.mint}</small>
+      <small>${token.priceUsd != null ? '$' + token.priceUsd.toPrecision(4) : ''} · FDV ${fmtUsd(token.fdvUsd)}</small></div>
+    </div>
+    <div class="light"><div class="bulb">${icon}</div>
+      <div><div class="verdict">${s[verdict.light]}</div><div class="vsub">${s[verdict.light + 'Sub']}</div></div>
+      <div class="score"><b>${verdict.score}</b><small>/100 ${t.score}</small></div>
+    </div>
+    <ul>${rows}</ul>
+    <div class="actions">
+      <button id="copy">${t.copy}</button>
+      <button id="png">${t.card}</button>
+    </div>`;
+  $('copy').onclick = async (e) => {
+    await navigator.clipboard.writeText(shareText(token, verdict, lang));
+    e.target.textContent = t.copied;
+  };
+  $('png').onclick = () => downloadCard(token, verdict);
+}
+
+function downloadCard(token, verdict) {
+  const s = STRINGS[lang];
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1080;
+  const x = cv.getContext('2d');
+  const color = { green:'#22c55e', yellow:'#eab308', red:'#ef4444' }[verdict.light];
+  x.fillStyle = '#0b1220'; x.fillRect(0, 0, 1080, 1080);
+  x.fillStyle = color; x.beginPath(); x.arc(540, 330, 150, 0, 7); x.fill();
+  x.font = '150px system-ui'; x.textAlign = 'center';
+  x.fillText({ green:'✓', yellow:'!', red:'✕' }[verdict.light], 540, 385);
+  x.fillStyle = '#eef2ff'; x.font = 'bold 84px system-ui';
+  x.fillText(token.symbol, 540, 600);
+  x.fillStyle = color; x.font = 'bold 72px system-ui';
+  x.fillText(s[verdict.light], 540, 700);
+  x.fillStyle = '#9fb0d0'; x.font = '44px system-ui';
+  x.fillText(`${verdict.score}/100 · SafeSwap Check`, 540, 790);
+  x.font = '30px monospace'; x.fillText(token.mint.slice(0, 24) + '…', 540, 880);
+  const a = document.createElement('a');
+  a.download = `safeswap-${token.symbol}.png`;
+  a.href = cv.toDataURL('image/png'); a.click();
+}
+
+async function run(mint) {
+  $('err').style.display = 'none'; $('card').style.display = 'none';
+  $('spin').style.display = 'block';
+  try {
+    last = await checkToken(mint);
+    render(last);
+  } catch (e) {
+    $('err').textContent = e.message === 'invalid_mint' ? T[lang].bad : T[lang].notfound;
+    $('err').style.display = 'block';
+  } finally { $('spin').style.display = 'none'; }
+}
+$('go').onclick = () => run($('mint').value);
+$('mint').addEventListener('keydown', (e) => { if (e.key === 'Enter') run($('mint').value); });
+
+fetchTrending().then((list) => {
+  $('chips').innerHTML = list.map((t) =>
+    `<button class="chip" data-mint="${t.mint}">${t.name}</button>`).join('');
+  document.querySelectorAll('.chip').forEach((b) => b.onclick = () => {
+    $('mint').value = b.dataset.mint; run(b.dataset.mint);
+  });
+}).catch(() => {});
+const q = new URLSearchParams(location.search).get('mint');
+if (q) { $('mint').value = q; run(q); }
+</script>
+</body>
+</html>
