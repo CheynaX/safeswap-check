@@ -1,5 +1,7 @@
 # 🛡️ SafeSwap Check
 
+**▶ Live app:** https://cheynax.github.io/safeswap-check/ · **🎬 Demo video (18s):** https://cheynax.github.io/safeswap-check/docs/safeswap-demo.mp4
+
 **Mau swap token? Cek dulu, 5 detik.** Paste a Solana token address and get a
 traffic light — 🟢 green, 🟡 yellow, 🔴 red — explained in plain, simple
 language (Bahasa Indonesia + English toggle). Built for everyday users, not
